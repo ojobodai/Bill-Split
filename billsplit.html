@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BillSplit GH — v9</title>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  /* Warm espresso darks */
+  --bg:#0e0b09;--bg1:#141009;--bg2:#1a140f;--bg3:#211a13;--bg4:#2a2118;
+  --b1:#362b1f;--b2:#44362a;--b3:#5a4737;
+
+  /* Warm ivory text */
+  --txt:#f5ede2;--txt2:#c4ae96;--txt3:#8a7362;
+
+  /* Copper-amber primary (replaces cold gold) */
+  --gold:#c8762a;--goldl:#e09050;--goldd:rgba(200,118,42,.14);--goldd2:rgba(200,118,42,.06);
+  --goldg:linear-gradient(135deg,#c8762a,#e09050);
+
+  /* Sage green for paid/positive (replaces cold teal) */
+  --teal:#5aab7e;--teald:rgba(90,171,126,.11);--tealb:rgba(90,171,126,.28);
+
+  /* Terracotta for errors (replaces cool red) */
+  --red:#c85a42;--redd:rgba(200,90,66,.11);--redb:rgba(200,90,66,.28);
+
+  /* Warm amber accent */
+  --amber:#d4883a;--amberd:rgba(212,136,58,.12);
+
+  /* Dusty blue & muted mauve for type badges */
+  --blue:#6a8fb0;--blued:rgba(106,143,176,.11);
+  --violet:#9e7ea0;--viold:rgba(158,126,160,.11);
+
+  --r:12px;--r2:8px;--r3:6px;
+  --sh:0 2px 22px rgba(0,0,0,.55);--sh2:0 8px 42px rgba(0,0,0,.68);
+  --ease:.22s cubic-bezier(.4,0,.2,1);
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font-family:'EB Garamond',Georgia,serif;font-size:17px;line-height:1.5;min-height:100vh;padding-bottom:6rem;
+  background-image:radial-gradient(ellipse 80% 45% at 50% -5%,rgba(200,118,42,.09),transparent),radial-gradient(ellipse 40% 28% at 95% 105%,rgba(90,171,126,.05),transparent);}
+.site-footer{text-align:center;padding:2.5rem 1rem 1.5rem;font-family:'JetBrains Mono',monospace;font-size:.5rem;letter-spacing:.09em;text-transform:uppercase;color:var(--b3);border-top:1px solid var(--b1);margin-top:2rem}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg1)}
+::-webkit-scrollbar-thumb{background:var(--b3);border-radius:2px}
+
+/* ── TOP BAR ── */
+.topbar{background:rgba(14,11,9,.97);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);border-bottom:1px solid var(--b1);display:flex;align-items:center;gap:.3rem;padding:0 1.3rem;height:54px;position:sticky;top:0;z-index:300;overflow-x:auto;box-shadow:0 1px 24px rgba(0,0,0,.55)}
+.logo{font-family:'EB Garamond',serif;font-weight:700;font-size:1.18rem;font-style:italic;background:var(--goldg);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;white-space:nowrap;margin-right:.6rem;flex-shrink:0;letter-spacing:.02em}
+.nav{display:flex;gap:2px;flex-shrink:0}
+.ntab{background:transparent;border:none;color:var(--txt3);font-family:'EB Garamond',serif;font-size:.92rem;padding:.3rem .78rem;border-radius:7px;cursor:pointer;transition:all var(--ease);white-space:nowrap}
+.ntab:hover{color:var(--txt2);background:var(--bg3)}
+.ntab.on{color:var(--gold);background:var(--goldd);box-shadow:inset 0 0 0 1px rgba(212,168,71,.18)}
+.tsep{width:1px;height:16px;background:var(--b1);flex-shrink:0;margin:0 .2rem}
+.tbtn{background:var(--bg3);border:1px solid var(--b2);color:var(--txt3);font-family:'JetBrains Mono',monospace;font-size:.57rem;padding:.24rem .58rem;border-radius:6px;cursor:pointer;transition:all var(--ease);white-space:nowrap;flex-shrink:0;letter-spacing:.04em}
+.tbtn:hover{border-color:var(--gold);color:var(--gold);background:var(--goldd)}
+.tbtn.d:hover{border-color:var(--red);color:var(--red);background:var(--redd)}
+
+/* ── PAGES ── */
+.page{display:none}
+.page.on{display:block;animation:pin .24s cubic-bezier(.4,0,.2,1)}
+@keyframes pin{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.wrap{max-width:980px;margin:0 auto;padding:1.8rem 1.3rem}
+
+/* ── SECTION LABEL ── */
+.sl{display:flex;align-items:center;gap:.65rem;margin-bottom:.92rem}
+.sl-t{font-family:'JetBrains Mono',monospace;font-size:.58rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--txt3);white-space:nowrap}
+.sl::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--b2),transparent)}
+
+/* ── CARD ── */
+.card{background:var(--bg2);border:1px solid var(--b1);border-radius:var(--r);padding:1.35rem;margin-bottom:.95rem;box-shadow:var(--sh);position:relative;overflow:hidden;transition:box-shadow var(--ease),border-color var(--ease)}
+.card:hover{border-color:var(--b2);box-shadow:var(--sh2)}
+.card::before{content:'';position:absolute;inset:0;border-radius:var(--r);background:linear-gradient(150deg,rgba(255,255,255,.018),transparent 50%);pointer-events:none}
+
+/* ── GRIDS ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:.85rem}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.85rem}
+@media(max-width:620px){.g2,.g3{grid-template-columns:1fr 1fr}}
+@media(max-width:400px){.g2,.g3{grid-template-columns:1fr}}
+
+/* ── INPUTS ── */
+.f{display:flex;flex-direction:column;gap:.32rem}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:.58rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--txt3);display:block}
+.pfx-r{display:flex}
+.pfx{background:var(--bg3);border:1px solid var(--b2);border-right:none;border-radius:7px 0 0 7px;padding:0 .68rem;display:flex;align-items:center;font-family:'JetBrains Mono',monospace;font-size:.76rem;color:var(--gold);flex-shrink:0}
+input[type=number],input[type=text],select,textarea{background:var(--bg3);border:1px solid var(--b2);border-radius:7px;color:var(--txt);font-family:'EB Garamond',serif;font-size:1rem;padding:.54rem .75rem;width:100%;transition:border-color .2s,box-shadow .2s;-moz-appearance:textfield}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none}
+.pfx-r input{border-radius:0 7px 7px 0}
+input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,168,71,.13)}
+select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237a7268' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .62rem center;background-size:10px;padding-right:1.75rem}
+.hint{font-family:'EB Garamond',serif;font-size:.88rem;color:var(--txt3);font-style:italic;line-height:1.5;margin-top:.05rem}
+
+/* ── TOTAL HOUSE BILL TRACKER ── */
+.house-tracker{
+  background:linear-gradient(135deg,var(--bg3),rgba(200,118,42,.05));
+  border:1px solid rgba(200,118,42,.2);border-radius:var(--r);
+  padding:1.3rem;margin-bottom:1.1rem;box-shadow:var(--sh);
+}
+.ht-title{font-family:'EB Garamond',serif;font-weight:700;font-size:1.12rem;color:var(--txt);margin-bottom:.2rem}
+.ht-sub{font-size:.9rem;font-style:italic;color:var(--txt3);margin-bottom:1rem;line-height:1.55}
+.ht-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:.75rem;margin-bottom:1rem}
+@media(max-width:640px){.ht-grid{grid-template-columns:1fr 1fr}}
+.ht-stat{background:var(--bg2);border:1px solid var(--b1);border-radius:var(--r2);padding:.78rem .85rem;text-align:center}
+.ht-stat-l{font-family:'JetBrains Mono',monospace;font-size:.54rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--txt3);margin-bottom:.2rem}
+.ht-stat-v{font-family:'EB Garamond',serif;font-weight:700;font-size:1.15rem;color:var(--txt)}
+.ht-stat-v.gold{color:var(--gold)}
+.ht-stat-v.teal{color:var(--teal)}
+.ht-stat-v.red{color:var(--red)}
+.ht-stat-v.amber{color:var(--amber)}
+/* month list */
+.ht-months{display:flex;flex-direction:column;gap:.42rem;max-height:260px;overflow-y:auto}
+.ht-row{display:grid;grid-template-columns:1fr auto auto auto;gap:.65rem;align-items:center;background:var(--bg3);border:1px solid var(--b1);border-radius:var(--r2);padding:.58rem .82rem}
+.ht-row-month{font-weight:600;font-size:.92rem;color:var(--txt)}
+.ht-row-amt{font-family:'JetBrains Mono',monospace;font-weight:600;font-size:.82rem;color:var(--gold)}
+.ht-row-acc{font-family:'JetBrains Mono',monospace;font-size:.72rem}
+.ht-row-acc.full{color:var(--teal)}.ht-row-acc.part{color:var(--amber)}.ht-row-acc.none{color:var(--red)}
+.ht-del{background:transparent;border:none;color:var(--txt3);font-size:.72rem;cursor:pointer;padding:.05rem .18rem;border-radius:3px;transition:all var(--ease);opacity:.5}
+.ht-del:hover{color:var(--red);opacity:1}
+.ht-add-form{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:.65rem;align-items:end;margin-top:.82rem}
+@media(max-width:580px){.ht-add-form{grid-template-columns:1fr 1fr}}
+.ht-btn{background:var(--goldg);color:#1a1200;font-family:'EB Garamond',serif;font-weight:700;font-size:.92rem;border:none;border-radius:7px;padding:.52rem .95rem;cursor:pointer;transition:all var(--ease);letter-spacing:.02em;white-space:nowrap}
+.ht-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.ht-empty{font-style:italic;font-size:.9rem;color:var(--txt3);padding:.5rem 0}
+
+/* ── LEDGER PAGE ── */
+.ldg-hd{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:.75rem;margin-bottom:1.35rem;padding-bottom:1.1rem;border-bottom:1px solid var(--b1)}
+.ldg-title{font-family:'EB Garamond',serif;font-weight:700;font-size:1.6rem;letter-spacing:-.01em;color:var(--txt)}
+.ldg-sub{font-size:.9rem;font-style:italic;color:var(--txt3);margin-top:.18rem}
+.ldg-grand{display:flex;gap:.52rem;flex-wrap:wrap}
+.lg-s{background:var(--bg3);border:1px solid var(--b1);border-radius:var(--r2);padding:.52rem .85rem;text-align:center;min-width:100px}
+.lg-sl{font-family:'JetBrains Mono',monospace;font-size:.5rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--txt3);margin-bottom:.16rem}
+.lg-sv{font-family:'EB Garamond',serif;font-weight:700;font-size:1.05rem;color:var(--txt)}
+
+/* person cards */
+.pldg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(295px,1fr));gap:1rem}
+.pldg{background:var(--bg2);border:1px solid var(--b1);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh);transition:box-shadow var(--ease)}
+.pldg:hover{box-shadow:var(--sh2)}
+
+/* card header */
+.pldg-hd{padding:.82rem 1rem;border-bottom:1px solid var(--b1);display:flex;align-items:center;gap:.5rem;background:var(--bg3)}
+.pldg-ic{font-size:1.18rem;flex-shrink:0}
+.pldg-nm-wrap{flex:1;min-width:0}
+.pldg-nm{font-weight:700;font-size:.96rem;cursor:pointer;display:inline-flex;align-items:center;gap:.22rem;max-width:100%;color:var(--txt)}
+.pldg-nm:hover{color:var(--gold)}
+.pldg-nm .pen{font-size:.52rem;opacity:.22;transition:opacity .2s;font-style:normal}
+.pldg-nm:hover .pen{opacity:.8}
+.nm-edit-wrap{display:none;gap:.24rem;margin-top:.22rem;flex-direction:column}
+.nm-edit-wrap.open{display:flex}
+.nm-ebs{display:flex;gap:.22rem}
+.peb{font-family:'JetBrains Mono',monospace;font-size:.56rem;padding:.18rem .44rem;border-radius:4px;border:none;cursor:pointer;font-weight:600;transition:all var(--ease)}
+.peb-ok{background:var(--gold);color:#1a1200}.peb-no{background:var(--b2);color:var(--txt)}
+.bal-badge{text-align:right;flex-shrink:0}
+.bal-amt{font-family:'EB Garamond',serif;font-weight:800;font-size:1.15rem;line-height:1;color:var(--txt)}
+.bal-amt.owe{color:var(--red)}.bal-amt.clr{color:var(--teal)}
+.bal-lbl{font-family:'JetBrains Mono',monospace;font-size:.46rem;letter-spacing:.08em;text-transform:uppercase;color:var(--txt3);margin-top:.1rem}
+
+/* stats strip */
+.pldg-stats{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--b1)}
+.ps{padding:.58rem .52rem;text-align:center;border-right:1px solid var(--b1)}
+.ps:last-child{border-right:none}
+.ps-l{font-family:'JetBrains Mono',monospace;font-size:.48rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--txt3);margin-bottom:.14rem}
+.ps-v{font-family:'EB Garamond',serif;font-weight:700;font-size:.92rem;color:var(--txt)}
+
+/* action bar */
+.pldg-act{display:flex;align-items:center;gap:.4rem;padding:.62rem 1rem;border-bottom:1px solid var(--b1);flex-wrap:wrap}
+.abt{font-family:'EB Garamond',serif;font-size:.84rem;font-weight:600;letter-spacing:.01em;padding:.32rem .78rem;border-radius:6px;border:1px solid;cursor:pointer;transition:all var(--ease)}
+.abt-pay{background:var(--teald);border-color:var(--tealb);color:var(--teal)}
+.abt-pay:hover{background:var(--teal);color:#000;border-color:var(--teal)}
+.abt-pay.off{background:var(--redd);border-color:var(--redb);color:var(--red)}
+.abt-pay.off:hover{background:var(--red);color:#fff}
+.abt-bal{background:var(--goldd);border-color:rgba(212,168,71,.28);color:var(--gold)}
+.abt-bal:hover{background:var(--gold);color:#1a1200;border-color:var(--gold)}
+.abt-bal.off{background:transparent;border-color:var(--b2);color:var(--txt3)}
+.owe-chip{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:.5rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;padding:.2rem .55rem;border-radius:999px}
+.owe-chip.yes{background:var(--redd);color:var(--red);border:1px solid var(--redb)}
+.owe-chip.no{background:var(--teald);color:var(--teal);border:1px solid var(--tealb)}
+
+/* INLINE FORMS */
+.inline-form{overflow:hidden;max-height:0;transition:max-height .3s cubic-bezier(.4,0,.2,1),opacity .25s ease;opacity:0;border-bottom:1px solid transparent}
+.inline-form.open{max-height:320px;opacity:1;border-bottom-color:var(--b1)}
+.if-inner{padding:.8rem 1rem}
+.if-title{font-family:'JetBrains Mono',monospace;font-size:.54rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.6rem}
+.if-title.teal{color:var(--teal)}.if-title.gold{color:var(--gold)}
+.if-row{display:grid;grid-template-columns:1fr 1fr auto;gap:.58rem;align-items:end;margin-bottom:.52rem}
+@media(max-width:420px){.if-row{grid-template-columns:1fr 1fr}}
+.if-btn{font-family:'EB Garamond',serif;font-weight:700;font-size:.88rem;border:none;border-radius:7px;padding:.52rem .9rem;cursor:pointer;transition:all var(--ease);white-space:nowrap;letter-spacing:.02em}
+.if-btn-pay{background:var(--teal);color:#000}
+.if-btn-pay:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.if-btn-bal{background:var(--goldg);color:#1a1200}
+.if-btn-bal:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.if-note{font-size:.85rem;font-style:italic;color:var(--txt3);margin-top:.4rem;line-height:1.55}
+
+/* CONFIRM OVERLAY inside card */
+.conf-overlay{display:none;position:absolute;inset:0;background:rgba(6,8,10,.88);z-index:10;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem;text-align:center;border-radius:var(--r);backdrop-filter:blur(4px)}
+.conf-overlay.open{display:flex}
+.conf-msg{font-size:1rem;color:var(--txt);margin-bottom:.5rem;line-height:1.6}
+.conf-sub{font-size:.88rem;font-style:italic;color:var(--txt2);margin-bottom:1.2rem;line-height:1.55}
+.conf-btns{display:flex;gap:.55rem}
+.conf-ok{background:var(--goldg);color:#1a1200;font-family:'EB Garamond',serif;font-weight:700;font-size:.9rem;padding:.48rem 1.2rem;border:none;border-radius:7px;cursor:pointer;transition:all var(--ease)}
+.conf-ok:hover{filter:brightness(1.08)}
+.conf-cancel{background:var(--bg3);border:1px solid var(--b2);color:var(--txt2);font-family:'EB Garamond',serif;font-weight:600;font-size:.9rem;padding:.48rem 1rem;border-radius:7px;cursor:pointer;transition:all var(--ease)}
+.conf-cancel:hover{border-color:var(--red);color:var(--red)}
+
+/* history */
+.hist{padding:.78rem 1rem}
+.hist-hdr{font-family:'JetBrains Mono',monospace;font-size:.52rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);margin-bottom:.55rem}
+.hist-empty{font-size:.9rem;font-style:italic;color:var(--txt3);padding:.3rem 0}
+.hist-list{display:flex;flex-direction:column;gap:.36rem}
+.hrow{display:flex;align-items:flex-start;gap:.5rem;padding:.5rem .62rem;border-radius:7px;background:var(--bg3);border:1px solid var(--b1);transition:all var(--ease)}
+.hrow:hover{border-color:var(--b3)}
+.hrow.bill{border-left:3px solid var(--b3)}
+.hrow.pay{border-left:3px solid var(--teal);background:rgba(40,196,160,.03)}
+.hrow.adj{border-left:3px solid var(--gold);background:rgba(212,168,71,.04)}
+.hrow-icon{font-size:.85rem;flex-shrink:0;margin-top:.1rem;width:18px;text-align:center}
+.hrow-body{flex:1;min-width:0}
+.hrow-title{font-size:.88rem;font-weight:600;color:var(--txt);line-height:1.3}
+.hrow-meta{font-size:.76rem;font-style:italic;color:var(--txt3);margin-top:.05rem;line-height:1.45}
+.hrow-right{text-align:right;flex-shrink:0;min-width:70px}
+.hrow-amt{font-family:'EB Garamond',serif;font-weight:700;font-size:.96rem;line-height:1.2;color:var(--txt)}
+.hrow-amt.pos{color:var(--teal)}.hrow-amt.neg{color:var(--red)}.hrow-amt.neu{color:var(--gold)}
+.hrow-del{background:transparent;border:none;color:var(--txt3);font-family:'JetBrains Mono',monospace;font-size:.52rem;cursor:pointer;padding:.04rem .18rem;border-radius:3px;transition:all var(--ease);opacity:.45;display:block;margin-top:.14rem;margin-left:auto}
+.hrow-del:hover{color:var(--red);opacity:1}
+.show-more{width:100%;background:transparent;border:1px dashed var(--b2);border-radius:6px;color:var(--txt3);font-family:'EB Garamond',serif;font-size:.88rem;font-style:italic;padding:.38rem;cursor:pointer;transition:all var(--ease);margin-top:.35rem}
+.show-more:hover{border-color:var(--gold);color:var(--gold)}
+.add-person-card{border:2px dashed var(--b2);border-radius:var(--r);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.42rem;min-height:160px;cursor:pointer;transition:all var(--ease);color:var(--txt3);font-size:.92rem;font-style:italic}
+.add-person-card:hover{border-color:var(--gold);color:var(--gold);background:var(--goldd2)}
+
+/* ── BILL ENTRY ── */
+.tariff-band{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;margin-bottom:.95rem}
+@media(max-width:560px){.tariff-band{grid-template-columns:1fr 1fr}}
+.tb{background:var(--bg3);border:1px solid var(--b1);border-radius:9px;padding:.65rem .75rem;text-align:center}
+.tb-range{font-family:'JetBrains Mono',monospace;font-size:.56rem;font-weight:600;color:var(--gold);margin-bottom:.15rem;letter-spacing:.04em}
+.tb-rate{font-family:'EB Garamond',serif;font-weight:700;font-size:.98rem;color:var(--txt)}
+.tb-note{font-size:.78rem;color:var(--txt3);font-style:italic;margin-top:.08rem}
+.notice-box{background:rgba(224,124,48,.07);border:1px solid rgba(224,124,48,.22);border-radius:var(--r2);padding:.72rem .9rem;font-size:.88rem;font-style:italic;color:var(--txt2);line-height:1.75;margin-bottom:.92rem}
+.notice-box strong{font-style:normal;color:var(--amber)}
+
+/* person appliance cards */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:.88rem}
+.pc{background:var(--bg2);border:2px solid var(--b1);border-radius:var(--r);overflow:hidden;transition:all var(--ease)}
+.pc:hover{transform:translateY(-1px);box-shadow:var(--sh2)}
+.pc[data-t="tailor"] .pc-hd{background:linear-gradient(135deg,var(--amberd),transparent)}
+.pc[data-t="kiosk"] .pc-hd{background:linear-gradient(135deg,rgba(58,74,92,.18),transparent)}
+.pc[data-t="single"] .pc-hd{background:linear-gradient(135deg,var(--goldd2),transparent)}
+.pc[data-t="family"] .pc-hd{background:linear-gradient(135deg,var(--blued),transparent)}
+.pc[data-t="custom"] .pc-hd{background:linear-gradient(135deg,var(--viold),transparent)}
+.pc-hd{padding:.72rem .9rem;display:flex;align-items:center;gap:.5rem;border-bottom:1px solid var(--b1)}
+.pc-ic{font-size:1.22rem;flex-shrink:0}
+.pc-inf{flex:1;min-width:0}
+.pc-nm{font-weight:700;font-size:.94rem;cursor:pointer;display:flex;align-items:center;gap:.22rem;overflow:hidden;color:var(--txt)}
+.pc-nm:hover{color:var(--gold)}
+.pc-nm .pen{font-size:.52rem;opacity:.2;transition:opacity .2s;font-style:normal}
+.pc-nm:hover .pen{opacity:.8}
+.pc-nm-ed{display:none;flex-direction:column;gap:.24rem;margin-top:.18rem}
+.pc-nm-ed.open{display:flex}
+.ph-badge{font-family:'JetBrains Mono',monospace;font-size:.5rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;padding:.1rem .4rem;border-radius:999px;border:1px solid;flex-shrink:0}
+.bt{background:var(--amberd);color:var(--amber);border-color:rgba(224,124,48,.3)}
+.bk{background:rgba(58,74,92,.18);color:var(--txt2);border-color:var(--b2)}
+.bs{background:var(--goldd);color:var(--gold);border-color:rgba(212,168,71,.3)}
+.bf2{background:var(--blued);color:var(--blue);border-color:rgba(90,144,200,.3)}
+.bc{background:var(--viold);color:var(--violet);border-color:rgba(144,112,200,.3)}
+.rm-btn{background:transparent;border:none;color:var(--txt3);font-size:.78rem;cursor:pointer;padding:.07rem .16rem;border-radius:4px;transition:all var(--ease);flex-shrink:0}
+.rm-btn:hover{color:var(--red);background:var(--redd)}
+.pc-body{padding:.82rem .9rem}
+.comm-b{background:var(--amberd);border:1px solid rgba(224,124,48,.2);border-radius:6px;padding:.32rem .58rem;font-size:.82rem;font-style:italic;color:var(--amber);margin-bottom:.62rem;line-height:1.55}
+.vis-n{background:var(--viold);border:1px solid rgba(144,112,200,.2);border-radius:6px;padding:.32rem .58rem;font-size:.82rem;font-style:italic;color:var(--violet);margin-bottom:.62rem;line-height:1.55}
+.a-hdr{font-family:'JetBrains Mono',monospace;font-size:.54rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);margin-bottom:.52rem}
+
+/* appliance select rows */
+.arow{display:flex;align-items:center;gap:.55rem;margin-bottom:.42rem;min-height:32px}
+.arow-ic{font-size:.88rem;flex-shrink:0;width:18px;text-align:center}
+.arow-nm{font-size:.88rem;font-style:italic;color:var(--txt2);flex:1;min-width:0;line-height:1.3}
+.arow-sel{width:68px;flex-shrink:0;font-size:.9rem;padding:.3rem .4rem;background:var(--bg3);border:1px solid var(--b2);border-radius:6px;color:var(--txt);font-family:'JetBrains Mono',monospace;font-size:.8rem;-webkit-appearance:none;appearance:none;text-align:center;cursor:pointer}
+.arow-sel:focus{border-color:var(--gold);outline:none;box-shadow:0 0 0 2px rgba(212,168,71,.1)}
+.awt{font-family:'JetBrains Mono',monospace;font-size:.56rem;color:var(--txt3);text-align:right;margin-top:.4rem;border-top:1px dashed var(--b2);padding-top:.36rem}
+.awt strong{color:var(--gold)}
+.paid-strip{display:flex;align-items:center;justify-content:space-between;padding:.54rem .9rem;border-top:1px solid var(--b1);background:rgba(0,0,0,.12)}
+.pl{font-family:'JetBrains Mono',monospace;font-size:.54rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--txt3)}
+.tog{position:relative;width:34px;height:18px;flex-shrink:0}
+.tog input{opacity:0;width:0;height:0}
+.ts{position:absolute;inset:0;background:var(--b2);border-radius:999px;cursor:pointer;transition:background .22s}
+.ts::before{content:'';position:absolute;width:12px;height:12px;left:3px;top:3px;background:#fff;border-radius:50%;transition:transform .22s;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+input:checked+.ts{background:var(--teal)}
+input:checked+.ts::before{transform:translateX(16px)}
+.cbtn{width:100%;padding:.95rem;margin:.95rem 0;background:var(--goldg);color:#1a1200;font-family:'EB Garamond',serif;font-weight:700;font-size:1.08rem;letter-spacing:.05em;border:none;border-radius:var(--r2);cursor:pointer;transition:all var(--ease);box-shadow:0 3px 18px rgba(212,168,71,.25)}
+.cbtn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(212,168,71,.36);filter:brightness(1.05)}
+.cbtn:active{transform:translateY(0);box-shadow:0 2px 10px rgba(212,168,71,.18)}
+@keyframes savepulse{0%,100%{box-shadow:0 3px 14px rgba(212,168,71,.22)}50%{box-shadow:0 3px 22px rgba(212,168,71,.55)}}
+.sbtn{border-color:rgba(212,168,71,.32)!important;color:var(--gold)!important;animation:savepulse 2s ease-in-out infinite}
+.sbtn:hover{background:var(--goldd)!important;border-color:var(--gold)!important;animation:none}
+
+/* results */
+#res{display:none}
+.rh{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;margin-bottom:.85rem}
+.rtot{font-family:'EB Garamond',serif;font-weight:700;font-size:1.55rem;color:var(--gold)}
+.rtot span{font-size:.8rem;color:var(--txt3);font-weight:400;margin-left:.22rem;font-style:italic}
+.rbtn{background:transparent;border:1px solid var(--b2);color:var(--txt3);font-family:'JetBrains Mono',monospace;font-size:.56rem;padding:.26rem .6rem;border-radius:6px;cursor:pointer;transition:all var(--ease)}
+.rbtn:hover{border-color:var(--red);color:var(--red)}
+.rrows{display:flex;flex-direction:column;gap:.52rem;margin-bottom:.88rem}
+.rr{display:flex;align-items:center;gap:.75rem;background:var(--bg3);border:1px solid var(--b1);border-radius:var(--r2);padding:.85rem 1.05rem;transition:all var(--ease)}
+.rr.rp{border-color:var(--teal);background:rgba(40,196,160,.025)}
+.ri{font-size:1.18rem;flex-shrink:0}
+.rin{flex:1;min-width:0}
+.rn{font-weight:700;font-size:.94rem;margin-bottom:.06rem;color:var(--txt)}
+.rd{font-size:.82rem;font-style:italic;color:var(--txt3);line-height:1.7}
+.rtags{display:flex;gap:.22rem;flex-wrap:wrap;margin-top:.18rem}
+.rt{font-family:'JetBrains Mono',monospace;font-size:.5rem;font-weight:600;padding:.07rem .36rem;border-radius:999px;letter-spacing:.04em}
+.rt-paid{background:var(--teald);color:var(--teal)}
+.rt-un{background:var(--redd);color:var(--red)}
+.rt-co{background:var(--amberd);color:var(--amber)}
+.rt-vi{background:var(--viold);color:var(--violet)}
+.rt-res{background:var(--blued);color:var(--blue)}
+.ram{font-family:'EB Garamond',serif;font-weight:800;font-size:1.32rem;text-align:right;flex-shrink:0;white-space:nowrap;color:var(--txt)}
+.rr.rp .ram{color:var(--teal)}
+.bsec{margin:0 0 .78rem}
+.brow{display:flex;align-items:center;gap:.55rem;margin-bottom:.38rem}
+.bn{width:112px;flex-shrink:0;color:var(--txt2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:italic;font-size:.85rem}
+.bt2{flex:1;height:5px;background:var(--b1);border-radius:999px;overflow:hidden}
+.bfill{height:100%;border-radius:999px;transition:width .75s cubic-bezier(.4,0,.2,1)}
+.bp{width:34px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:.62rem;font-weight:500;flex-shrink:0;color:var(--txt2)}
+.prog{margin-top:.7rem}
+.prh{display:flex;justify-content:space-between;font-size:.82rem;font-style:italic;color:var(--txt3);margin-bottom:.28rem}
+.prb{height:4px;background:var(--b1);border-radius:999px;overflow:hidden}
+.prf{height:100%;background:var(--teal);border-radius:999px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.sboxes{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem;margin-top:.7rem}
+.sbox{background:var(--bg3);border:1px solid var(--b1);border-radius:var(--r2);padding:.75rem;text-align:center}
+.sbl{font-family:'JetBrains Mono',monospace;font-size:.52rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--txt3);margin-bottom:.2rem}
+.sbv{font-family:'EB Garamond',serif;font-weight:700;font-size:1.05rem;color:var(--txt)}
+.sv-g{color:var(--teal)}.sv-r{color:var(--red)}.sv-y{color:var(--gold)}
+
+/* ── YEARLY ── */
+.ystats{display:grid;grid-template-columns:repeat(4,1fr);gap:.68rem;margin-bottom:1rem}
+@media(max-width:600px){.ystats{grid-template-columns:1fr 1fr}}
+.yst{background:var(--bg2);border:1px solid var(--b1);border-radius:var(--r);padding:.88rem;text-align:center;box-shadow:var(--sh)}
+.yl{font-family:'JetBrains Mono',monospace;font-size:.54rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--txt3);margin-bottom:.25rem}
+.yv{font-family:'EB Garamond',serif;font-weight:700;font-size:1.12rem;color:var(--gold)}
+.ys{font-size:.82rem;font-style:italic;color:var(--txt3);margin-top:.1rem}
+.ychbars{display:flex;align-items:flex-end;gap:.28rem;height:82px;padding:0 .15rem}
+.ycw{flex:1;display:flex;flex-direction:column;align-items:center;gap:.2rem}
+.ycbar{width:100%;background:rgba(200,118,42,.15);border:1px solid rgba(200,118,42,.2);border-radius:3px 3px 0 0;cursor:pointer;transition:all var(--ease);min-height:0}
+.ycbar:hover,.ycbar.sel{background:var(--gold);border-color:var(--gold)}
+.ycl{font-family:'JetBrains Mono',monospace;font-size:.44rem;color:var(--txt3)}
+.yca{font-size:.44rem;color:var(--txt3);font-family:'JetBrains Mono',monospace;text-align:center}
+.mtbl{width:100%;border-collapse:collapse;font-size:.88rem}
+.mtbl th{background:var(--bg3);padding:.58rem .82rem;text-align:left;font-family:'JetBrains Mono',monospace;font-size:.55rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--txt3);border-bottom:1px solid var(--b1);white-space:nowrap}
+.mtbl td{padding:.64rem .82rem;border-bottom:1px solid var(--b1);vertical-align:middle;color:var(--txt)}
+.mtbl tr:last-child td{border-bottom:none}
+.mtbl tr:hover td{background:rgba(212,168,71,.012)}
+.mname{font-weight:600;color:var(--txt)}.mnow{color:var(--gold);font-style:italic}
+.spill{display:inline-flex;align-items:center;font-family:'JetBrains Mono',monospace;font-size:.52rem;font-weight:600;padding:.1rem .42rem;border-radius:999px}
+.sp-f{background:var(--teald);color:var(--teal)}.sp-p{background:var(--goldd);color:var(--gold)}.sp-n{background:var(--b1);color:var(--txt3)}.sp-m{font-style:italic;font-weight:400;color:var(--txt3)}
+.vbtn{background:var(--bg3);border:1px solid var(--b1);color:var(--txt3);font-family:'JetBrains Mono',monospace;font-size:.54rem;padding:.18rem .46rem;border-radius:4px;cursor:pointer;transition:all var(--ease)}
+.vbtn:hover{border-color:var(--gold);color:var(--gold)}
+.amc{font-family:'JetBrains Mono',monospace;font-weight:500;font-size:.82rem;color:var(--txt)}
+.pi2{color:var(--teal);font-weight:600}.ui2{color:var(--txt3)}.di2{color:var(--b2)}
+
+/* ── MODALS ── */
+.mbg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:500;align-items:center;justify-content:center;padding:1rem}
+.mbg.open{display:flex;animation:mfade .2s ease}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+.modal{background:var(--bg2);border:1px solid var(--b2);border-radius:14px;width:100%;max-width:460px;box-shadow:0 24px 70px rgba(0,0,0,.82);animation:msl .22s ease;max-height:90vh;overflow-y:auto}
+@keyframes msl{from{transform:translateY(14px)}to{transform:translateY(0)}}
+.mhd{display:flex;align-items:center;justify-content:space-between;padding:.9rem 1.1rem;border-bottom:1px solid var(--b1);position:sticky;top:0;background:var(--bg2);z-index:1}
+.mtit{font-family:'EB Garamond',serif;font-weight:700;font-size:1rem;letter-spacing:.01em;color:var(--txt)}
+.mcls{background:var(--bg3);border:1px solid var(--b1);color:var(--txt3);width:24px;height:24px;border-radius:5px;cursor:pointer;font-size:.78rem;display:flex;align-items:center;justify-content:center;transition:all var(--ease)}
+.mcls:hover{border-color:var(--red);color:var(--red)}
+.mbd{padding:1.1rem}
+.mbd p{font-size:.92rem;font-style:italic;color:var(--txt2);margin-bottom:.75rem;line-height:1.75}
+.mbtns{display:flex;gap:.42rem;justify-content:flex-end;margin-top:.9rem}
+.mb{font-family:'EB Garamond',serif;font-weight:700;font-size:.9rem;letter-spacing:.02em;padding:.46rem 1rem;border-radius:7px;cursor:pointer;border:none;transition:all var(--ease)}
+.mb-p{background:var(--gold);color:#1a1200}
+.mb-s{background:var(--bg3);border:1px solid var(--b1);color:var(--txt2)}
+.mb-d{background:var(--redd);border:1px solid var(--red);color:var(--red)}
+.mdg{display:grid;grid-template-columns:1fr 1fr;gap:.52rem;margin-top:.42rem}
+.mdi{background:var(--bg3);border:1px solid var(--b1);border-radius:7px;padding:.6rem}
+.mdin{font-size:.82rem;font-weight:600;margin-bottom:.1rem;color:var(--txt)}
+.mdia{font-family:'EB Garamond',serif;font-weight:700;font-size:1rem;color:var(--gold)}
+.mdis{font-size:.76rem;font-style:italic;margin-top:.08rem;color:var(--txt2)}
+.apmg{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.6rem}
+.topt{background:var(--bg3);border:2px solid var(--b1);border-radius:7px;padding:.62rem;cursor:pointer;transition:all var(--ease);text-align:center}
+.topt:hover{border-color:var(--gold)}
+.topt.sel{border-color:var(--gold);background:var(--goldd)}
+.topt .toi{font-size:1.18rem;margin-bottom:.2rem}
+.topt .ton{font-size:.85rem;font-weight:700;color:var(--txt)}
+.topt .tod{font-size:.76rem;font-style:italic;color:var(--txt3);margin-top:.06rem}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:1.4rem;right:1.4rem;z-index:999;background:var(--bg1);border:1px solid var(--b2);border-radius:9px;padding:.6rem 1rem;font-size:.9rem;font-style:italic;color:var(--txt);box-shadow:0 8px 32px rgba(0,0,0,.72);transform:translateY(12px) scale(.97);opacity:0;transition:all .26s cubic-bezier(.4,0,.2,1);pointer-events:none;max-width:300px;line-height:1.5}
+.toast.show{transform:translateY(0) scale(1);opacity:1}
+.toast.tok{border-color:var(--teal);color:var(--teal);background:rgba(18,30,22,.96)}
+.toast.terr{border-color:var(--red);color:var(--red);background:rgba(30,14,10,.96)}
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="logo">BillSplit GH</div>
+  <div class="nav">
+    <button class="ntab on" onclick="goPage('ledger')" id="t-ledger">💳 Ledger</button>
+    <button class="ntab" onclick="goPage('bills')" id="t-bills">🏠 House Bills</button>
+    <button class="ntab" onclick="goPage('calc')" id="t-calc">⚡ Bill Entry</button>
+    <button class="ntab" onclick="goPage('year')" id="t-year">📅 Yearly</button>
+    <button class="ntab" onclick="goPage('guide')" id="t-guide">Guide</button>
+  </div>
+  <div class="tsep"></div>
+  <button class="tbtn" onclick="exportData()" title="Export backup (Ctrl+S)">⬇ Export</button>
+  <span id="last-export-lbl" style="font-family:'JetBrains Mono',monospace;font-size:.48rem;color:var(--txt3);white-space:nowrap;display:none;letter-spacing:.04em" id="exp-lbl"></span>
+  <button class="tbtn" onclick="triggerImport()">⬆ Import</button>
+  <button class="tbtn d" onclick="showConfirmMod('Clear everything?','All bills, ledger records, and house bill history will be deleted permanently.',clearAll)">🗑</button>
+  <input type="file" id="fileIn" accept=".json" style="display:none" onchange="importData(event)">
+</nav>
+
+<!-- ══ LEDGER ══ -->
+<div class="page on" id="page-ledger">
+  <div class="wrap">
+    <div class="ldg-hd">
+      <div>
+        <div class="ldg-title">Ledger</div>
+        <div class="ldg-sub">Each person's balance, payment history, and outstanding amount</div>
+      </div>
+      <div class="ldg-grand" id="ldg-grand"></div>
+    </div>
+    <div class="pldg-grid" id="pldg-grid"></div>
+  </div>
+</div>
+
+<!-- ══ HOUSE BILLS ══ -->
+<div class="page" id="page-bills">
+  <div class="wrap">
+    <div class="sl"><span class="sl-t">Total House Bill Tracker</span></div>
+    <div class="house-tracker">
+      <div class="ht-title">Running House Bill Total</div>
+      <div class="ht-sub">Record the full electricity bill each month. When you also enter it in Bill Entry and split it, the amounts accounted for are tracked — so you always know if anything is missing.</div>
+      <div class="ht-grid" id="ht-grid"></div>
+      <div class="sl-t" style="margin-bottom:.55rem">Month-by-Month Records</div>
+      <div class="ht-months" id="ht-months"><div class="ht-empty">No house bills recorded yet. Add the first one below.</div></div>
+      <div class="ht-add-form">
+        <div class="f"><label class="lbl">Month</label>
+          <select id="hb-month"><option value="0">January</option><option value="1">February</option><option value="2">March</option><option value="3">April</option><option value="4">May</option><option value="5">June</option><option value="6">July</option><option value="7">August</option><option value="8">September</option><option value="9">October</option><option value="10">November</option><option value="11">December</option></select>
+        </div>
+        <div class="f"><label class="lbl">Year</label><input type="number" id="hb-year" min="2020" max="2099"></div>
+        <div class="f"><label class="lbl">Total Bill (GH₵)</label>
+          <div class="pfx-r"><span class="pfx">GH₵</span><input type="number" id="hb-amt" placeholder="0.00" min="0" step="0.01"></div>
+        </div>
+        <button class="ht-btn" onclick="addHouseBill()">+ Add</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ BILL ENTRY ══ -->
+<div class="page" id="page-calc">
+  <div class="wrap">
+    <div class="sl"><span class="sl-t">ECG Tariff Reference — May 2025</span></div>
+    <div class="tariff-band">
+      <div class="tb"><div class="tb-range">0 – 30 kWh</div><div class="tb-rate">Subsidised</div><div class="tb-note">Residential, low block</div></div>
+      <div class="tb"><div class="tb-range">31 – 300 kWh</div><div class="tb-rate">SC GH₵ 10.73</div><div class="tb-note">Residential, mid block</div></div>
+      <div class="tb"><div class="tb-range">301+ kWh</div><div class="tb-rate">SC GH₵ 10.73</div><div class="tb-note">Residential, high block</div></div>
+      <div class="tb" style="border-color:rgba(200,118,42,.3);background:rgba(200,118,42,.08)">
+        <div class="tb-range" style="color:var(--amber)">Non-Residential</div>
+        <div class="tb-rate" style="color:var(--amber)">SC GH₵ 12.43</div>
+        <div class="tb-note">+VAT 15% · NHIL/GETFund</div>
+      </div>
+    </div>
+    <div class="sl"><span class="sl-t">Bill Details</span></div>
+    <div class="card">
+      <div class="g3">
+        <div class="f">
+          <label class="lbl">Total Bill Amount</label>
+          <div class="pfx-r"><span class="pfx">GH₵</span><input type="number" id="totalBill" placeholder="0.00" min="0" step="0.01" oninput="suggestFixed()"></div>
+          <div class="hint">The full shared electricity bill amount</div>
+        </div>
+        <div class="f">
+          <label class="lbl">Service / Fixed Charges <span id="fix-tag" style="font-family:'JetBrains Mono',monospace;font-size:.52rem;color:var(--gold);cursor:pointer;display:none;font-style:normal" onclick="applyFixRec()">← use suggested</span></label>
+          <div class="pfx-r"><span class="pfx">GH₵</span><input type="number" id="fixedCharges" placeholder="0.00" min="0" step="0.01"></div>
+          <div class="hint" id="fix-hint">Service charges — split equally</div>
+        </div>
+        <div class="f">
+          <label class="lbl">Commercial Multiplier (Tailor)</label>
+          <input type="number" id="multIn" value="1.5" min="0.5" max="10" step="0.1" oninput="onMultChange()">
+          <div class="hint">Not from ECG tariff — your estimate of Tailor's extra usage</div>
+        </div>
+      </div>
+      <div class="g2" style="margin-top:.8rem">
+        <div class="f"><label class="lbl">Month</label>
+          <select id="selM"><option value="0">January</option><option value="1">February</option><option value="2">March</option><option value="3">April</option><option value="4">May</option><option value="5">June</option><option value="6">July</option><option value="7">August</option><option value="8">September</option><option value="9">October</option><option value="10">November</option><option value="11">December</option></select>
+        </div>
+        <div class="f"><label class="lbl">Year</label><input type="number" id="selY" min="2020" max="2099"></div>
+      </div>
+    </div>
+    <div class="sl"><span class="sl-t">Households &amp; Appliances</span></div>
+    <div class="pgrid" id="pgrid"></div>
+    <button class="cbtn" onclick="calculate()">⚡ &nbsp;Calculate Shares</button>
+    <div id="res">
+      <div class="sl"><span class="sl-t">Result</span></div>
+      <div class="card">
+        <div class="rh">
+          <div>
+            <div class="rtot" id="r-tot">GH₵ 0<span>total</span></div>
+            <div style="font-size:.85rem;font-style:italic;color:var(--txt3);margin-top:.12rem" id="r-per"></div>
+          </div>
+          <div style="display:flex;gap:.38rem;flex-wrap:wrap">
+            <button class="rbtn sbtn" onclick="saveMonth()">💾 Save Month</button>
+            <button class="rbtn" onclick="document.getElementById('res').style.display='none'">✕ Hide</button>
+          </div>
+        </div>
+        <div class="rrows" id="rrows"></div>
+        <div class="bsec" id="bars"></div>
+        <div class="prog">
+          <div class="prh"><span>Collection progress</span><span id="ppct">0%</span></div>
+          <div class="prb"><div class="prf" id="prf" style="width:0%"></div></div>
+        </div>
+        <div class="sboxes">
+          <div class="sbox"><div class="sbl">Collected</div><div class="sbv sv-g" id="s-coll">—</div></div>
+          <div class="sbox"><div class="sbl">Outstanding</div><div class="sbv sv-r" id="s-out">—</div></div>
+          <div class="sbox"><div class="sbl">Status</div><div class="sbv sv-y" id="s-stat">—</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ YEARLY ══ -->
+<div class="page" id="page-year">
+  <div class="wrap">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem;margin-bottom:1rem">
+      <div style="display:flex;align-items:center;gap:.65rem">
+        <span class="sl-t" style="margin:0">Year</span>
+        <select id="yrSel" onchange="renderYear()" style="width:108px;padding:.4rem .62rem;font-size:.88rem"></select>
+      </div>
+      <button class="cbtn" style="width:auto;padding:.44rem .95rem;margin:0;font-size:.85rem" onclick="goPage('calc')">+ Add Bill</button>
+    </div>
+    <div class="ystats" id="ystats"></div>
+    <div class="card" style="padding:1.05rem;margin-bottom:.95rem">
+      <div class="sl-t" style="margin-bottom:.65rem">Monthly Bills — <span id="yr-lbl">2025</span></div>
+      <div class="ychbars" id="ychbars"></div>
+    </div>
+    <div class="sl"><span class="sl-t">Month by Month</span></div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <table class="mtbl">
+        <thead><tr><th>Month</th><th>Total</th><th id="yth-0">—</th><th id="yth-1">—</th><th id="yth-2">—</th><th id="yth-3">—</th><th>Status</th><th></th></tr></thead>
+        <tbody id="mbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══ GUIDE ══ -->
+<div class="page" id="page-guide">
+  <div style="background:linear-gradient(135deg,var(--bg1),rgba(200,118,42,.05));border-bottom:1px solid var(--b1);padding:2.5rem 1.4rem 2rem;text-align:center">
+    <h1 style="font-family:'EB Garamond',serif;font-weight:700;font-size:2.2rem;color:var(--gold);font-style:italic;margin-bottom:.5rem">BillSplit GH</h1>
+    <p style="font-size:.95rem;font-style:italic;color:var(--txt2);max-width:440px;margin:0 auto;line-height:1.9">Shared electricity · Real ECG tariffs · Payment ledger</p>
+  </div>
+  <div style="max-width:680px;margin:0 auto;padding:1.65rem 1.3rem">
+    <div class="card">
+      <div style="font-family:'EB Garamond',serif;font-weight:700;font-size:1.05rem;margin-bottom:.75rem;display:flex;align-items:center;gap:.48rem;color:var(--txt)">
+        <span style="background:var(--gold);color:#1a1200;width:21px;height:21px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:.62rem;font-weight:700;flex-shrink:0">1</span>
+        Ledger — record payments &amp; set balances
+      </div>
+      <ul style="list-style:none;padding:0">
+        <li style="display:flex;gap:.44rem;padding:.25rem 0;border-bottom:1px solid var(--b1);font-size:.9rem;color:var(--txt2);font-style:italic;line-height:1.8"><span>💰</span><span><strong style="font-style:normal;color:var(--teal)">Record a Payment</strong> — opens a small form right on the card. Enter amount, date, and a note. The balance updates immediately.</span></li>
+        <li style="display:flex;gap:.44rem;padding:.25rem 0;border-bottom:1px solid var(--b1);font-size:.9rem;color:var(--txt2);font-style:italic;line-height:1.8"><span>✏️</span><span><strong style="font-style:normal;color:var(--gold)">Edit Balance</strong> — add an amount someone already owed. You can do this one person at a time, whenever you find out. It asks you to confirm before saving.</span></li>
+        <li style="display:flex;gap:.44rem;padding:.25rem 0;font-size:.9rem;color:var(--txt2);font-style:italic;line-height:1.8"><span>🗒</span><span>History shows every bill, payment, and adjustment. Delete any entry with the small "del" button.</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <div style="font-family:'EB Garamond',serif;font-weight:700;font-size:1.05rem;margin-bottom:.75rem;display:flex;align-items:center;gap:.48rem;color:var(--txt)">
+        <span style="background:var(--gold);color:#1a1200;width:21px;height:21px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:.62rem;font-weight:700;flex-shrink:0">2</span>
+        House Bills — track the full total
+      </div>
+      <p style="font-size:.9rem;color:var(--txt2);line-height:1.85;font-style:italic">The <strong style="font-style:normal">🏠 House Bills</strong> page is where you enter the whole electricity bill for each month. Once you also split that month in Bill Entry, the app shows how much of each bill has been accounted for — and how much is still untracked.</p>
+    </div>
+    <div class="card">
+      <div style="font-family:'EB Garamond',serif;font-weight:700;font-size:1.05rem;margin-bottom:.75rem;display:flex;align-items:center;gap:.48rem;color:var(--txt)">
+        <span style="background:var(--gold);color:#1a1200;width:21px;height:21px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:.62rem;font-weight:700;flex-shrink:0">3</span>
+        Bill Entry — split a month
+      </div>
+      <ul style="list-style:none;padding:0">
+        <li style="display:flex;gap:.44rem;padding:.25rem 0;border-bottom:1px solid var(--b1);font-size:.9rem;color:var(--txt2);font-style:italic"><span>1️⃣</span><span>Enter the bill amount and service charges, pick the month</span></li>
+        <li style="display:flex;gap:.44rem;padding:.25rem 0;border-bottom:1px solid var(--b1);font-size:.9rem;color:var(--txt2);font-style:italic"><span>2️⃣</span><span>Set each person's appliance counts using the dropdowns</span></li>
+        <li style="display:flex;gap:.44rem;padding:.25rem 0;font-size:.9rem;color:var(--txt2);font-style:italic"><span>3️⃣</span><span>Calculate → Save Month → it appears in the Ledger automatically</span></li>
+      </ul>
+    </div>
+    <button onclick="goPage('ledger')" style="display:block;width:fit-content;margin:1.3rem auto 0;background:var(--goldg);color:#1a1200;font-family:'EB Garamond',serif;font-weight:700;font-size:.96rem;letter-spacing:.04em;padding:.75rem 2.1rem;border:none;border-radius:var(--r2);cursor:pointer;transition:all var(--ease);box-shadow:0 3px 14px rgba(212,168,71,.22)">Go to Ledger →</button>
+  </div>
+</div>
+
+<!-- ADD PERSON MODAL -->
+<div class="mbg" id="addMod"><div class="modal">
+  <div class="mhd"><div class="mtit">Add a Person</div><button class="mcls" onclick="closeMod('addMod')">✕</button></div>
+  <div class="mbd">
+    <div class="f" style="margin-bottom:.65rem"><label class="lbl">Name</label><input type="text" id="new-nm" placeholder="e.g. Kiosk Tenant"></div>
+    <div class="lbl" style="margin-bottom:.42rem">Household Type</div>
+    <div class="apmg">
+      <div class="topt sel" onclick="selType('kiosk')" id="to-kiosk"><div class="toi">🛖</div><div class="ton">Kiosk</div><div class="tod">Small room</div></div>
+      <div class="topt" onclick="selType('single')" id="to-single"><div class="toi">🧍</div><div class="ton">Single</div><div class="tod">One person</div></div>
+      <div class="topt" onclick="selType('family')" id="to-family"><div class="toi">👨‍👩‍👧</div><div class="ton">Family</div><div class="tod">Multiple people</div></div>
+      <div class="topt" onclick="selType('custom')" id="to-custom"><div class="toi">⚙️</div><div class="ton">Custom</div><div class="tod">Free weights</div></div>
+    </div>
+    <div class="mbtns">
+      <button class="mb mb-s" onclick="closeMod('addMod')">Cancel</button>
+      <button class="mb mb-p" onclick="confirmAdd()">Add Person</button>
+    </div>
+  </div>
+</div></div>
+
+<!-- DETAIL MODAL -->
+<div class="mbg" id="detMod"><div class="modal">
+  <div class="mhd"><div class="mtit" id="mod-t">Detail</div><button class="mcls" onclick="closeMod('detMod')">✕</button></div>
+  <div class="mbd" id="mod-b"></div>
+</div></div>
+
+<!-- CONFIRM MODAL -->
+<div class="mbg" id="confMod"><div class="modal">
+  <div class="mhd"><div class="mtit" id="conf-t">Confirm</div><button class="mcls" onclick="closeMod('confMod')">✕</button></div>
+  <div class="mbd"><p id="conf-m" style="color:var(--txt)"></p>
+    <div class="mbtns"><button class="mb mb-s" onclick="closeMod('confMod')">Cancel</button><button class="mb mb-d" id="conf-ok">Confirm</button></div>
+  </div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+<footer class="site-footer">BillSplit GH · v9 · Shared Electricity · ECG Tariff Reference May 2025</footer>
+
+<script>
+// ═══════════ CONSTANTS ═══════════
+const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const BC=['#c8762a','#5aab7e','#d4883a','#6a8fb0','#9e7ea0','#c85a42'];
+const TI={tailor:'✂️',kiosk:'🛖',single:'🧍',family:'👨‍👩‍👧',custom:'⚙️'};
+const TB={tailor:'bt',kiosk:'bk',single:'bs',family:'bf2',custom:'bc'};
+const TL={tailor:'Tailor',kiosk:'Kiosk',single:'Single',family:'Family',custom:'Custom'};
+
+// ALL appliances with max count and power factor
+const ALL_APPLIANCES=[
+  {i:'💡',n:'Light bulbs (LED)',m:12,f:1},
+  {i:'💡',n:'Light bulbs (Regular)',m:12,f:2},
+  {i:'🌬️',n:'Ceiling fans',m:6,f:3},
+  {i:'🌬️',n:'Standing fans',m:4,f:3},
+  {i:'❄️',n:'Air conditioner (AC)',m:3,f:12},
+  {i:'🧊',n:'Refrigerator / Fridge',m:3,f:7},
+  {i:'📺',n:'Television',m:4,f:2},
+  {i:'📺',n:'Large screen TV',m:2,f:4},
+  {i:'📱',n:'Phone/tablet chargers',m:8,f:1},
+  {i:'💻',n:'Laptop / Computer',m:3,f:3},
+  {i:'🔌',n:'Pressing / Steam iron',m:3,f:6},
+  {i:'🧵',n:'Sewing machine (electric)',m:6,f:5},
+  {i:'🍳',n:'Hot plate / Electric cooker',m:2,f:8},
+  {i:'🔊',n:'Radio / Sound system',m:3,f:2},
+  {i:'🚿',n:'Electric water heater',m:2,f:10},
+  {i:'📷',n:'CCTV / Security camera',m:6,f:1},
+  {i:'🖨️',n:'Printer / Scanner',m:2,f:2},
+  {i:'⚡',n:'Other high-power device',m:3,f:6},
+];
+
+// Default appliance selections per type: index into ALL_APPLIANCES → count
+const DEF_APP={
+  tailor:{0:2,1:2,2:1,3:1,6:1,10:2,11:3},
+  kiosk:{0:2,2:1,3:1,6:1,8:1,13:1},
+  single:{0:2,2:1,6:1,7:0,8:1,5:1},
+  family:{0:4,2:2,6:1,5:1,8:3,12:1},
+  custom:{0:2,2:1,6:1,8:1},
+};
+
+// ═══════════ STATE ═══════════
+let people=[], yearData={}, houseBills=[];
+// ledger[pid] = [{id, type, date, amount, label, note, monthKey?}]
+let ledger={};
+let lastShares=null, nextId=1, newPType='kiosk';
+const openPay={}, openBal={}, showAll={};
+
+function defPeople(){return[
+  {id:nextId++,name:'Tailor Shop',type:'tailor',isComm:true,hasVis:false,app:{...DEF_APP.tailor},paid:false},
+  {id:nextId++,name:'Kiosk Tenant',type:'kiosk',isComm:false,hasVis:false,app:{...DEF_APP.kiosk},paid:false},
+  {id:nextId++,name:'Single Person',type:'single',isComm:false,hasVis:true,app:{...DEF_APP.single},paid:false},
+  {id:nextId++,name:'Man, Wife & Child',type:'family',isComm:false,hasVis:false,app:{...DEF_APP.family},paid:false}
+];}
+function saveLS(){try{localStorage.setItem('bs8',JSON.stringify({people,yearData,ledger,houseBills,nextId}))}catch(e){}}
+function loadLS(){
+  try{
+    const d=JSON.parse(localStorage.getItem('bs8')||'null');
+    if(d){people=d.people||defPeople();yearData=d.yearData||{};ledger=d.ledger||{};houseBills=d.houseBills||[];nextId=d.nextId||10}
+    else people=defPeople();
+  }catch(e){people=defPeople()}
+}
+loadLS();
+
+// ═══════════ NAV ═══════════
+function goPage(p){
+  ['ledger','bills','calc','year','guide'].forEach(id=>{
+    const pg=document.getElementById('page-'+id),tb=document.getElementById('t-'+id);
+    if(id===p){pg.classList.add('on');pg.style.display='block';if(tb)tb.classList.add('on')}
+    else{pg.classList.remove('on');pg.style.display='none';if(tb)tb.classList.remove('on')}
+  });
+  if(p==='ledger')renderLedger();
+  if(p==='bills')renderHouseBills();
+  if(p==='calc')renderPeople();
+  if(p==='year')renderYear();
+}
+
+// ═══════════ HELPERS ═══════════
+const fmt=n=>'GH₵ '+Math.abs(+n).toFixed(2);
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function fmtDate(iso){try{return new Date(iso).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'2-digit'})}catch(e){return String(iso)}}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+
+function getRaw(p){
+  const app=p.app||{};
+  let r=0;
+  Object.entries(app).forEach(([idx,cnt])=>{
+    const a=ALL_APPLIANCES[parseInt(idx)];
+    if(a&&cnt>0) r+=cnt*a.f;
+  });
+  if(p.hasVis) r=Math.round(r*1.1);
+  return r||1;
+}
+
+function getStats(pid){
+  const entries=ledger[String(pid)]||[];
+  const totalBilled=entries.filter(e=>e.amount>0).reduce((s,e)=>s+e.amount,0);
+  const totalPaid=entries.filter(e=>e.amount<0).reduce((s,e)=>s+Math.abs(e.amount),0);
+  return{totalBilled,totalPaid,balance:Math.max(0,totalBilled-totalPaid)};
+}
+
+// ═══════════ HOUSE BILLS ═══════════
+function addHouseBill(){
+  const month=parseInt(document.getElementById('hb-month').value);
+  const year=parseInt(document.getElementById('hb-year').value);
+  const amt=parseFloat(document.getElementById('hb-amt').value)||0;
+  if(amt<=0){showToast('Enter a valid amount','err');return}
+  const mk=year+'-'+month;
+  // update or add
+  const ex=houseBills.find(b=>b.mk===mk);
+  if(ex){ex.amt=amt;ex.updatedAt=new Date().toISOString()}
+  else houseBills.push({mk,month,year,amt,addedAt:new Date().toISOString()});
+  document.getElementById('hb-amt').value='';
+  saveLS();renderHouseBills();showToast(MN[month]+' '+year+' house bill saved');
+}
+
+function delHouseBill(mk){
+  houseBills=houseBills.filter(b=>b.mk!==mk);
+  saveLS();renderHouseBills();showToast('House bill deleted');
+}
+
+function getAccountedForMonth(mk){
+  // sum of all ledger bill entries for that monthKey
+  let total=0;
+  people.forEach(p=>{
+    (ledger[String(p.id)]||[]).filter(e=>e.monthKey===mk&&e.type==='bill').forEach(e=>total+=e.amount);
+  });
+  return total;
+}
+
+function renderHouseBills(){
+  const sorted=[...houseBills].sort((a,b)=>b.year-a.year||b.month-a.month);
+  const totalBilled=sorted.reduce((s,b)=>s+b.amt,0);
+  const totalAccounted=sorted.reduce((s,b)=>s+getAccountedForMonth(b.mk),0);
+  const unaccounted=totalBilled-totalAccounted;
+
+  document.getElementById('ht-grid').innerHTML=`
+    <div class="ht-stat"><div class="ht-stat-l">Total (all months)</div><div class="ht-stat-v gold">${fmt(totalBilled)}</div></div>
+    <div class="ht-stat"><div class="ht-stat-l">Months recorded</div><div class="ht-stat-v">${sorted.length}</div></div>
+    <div class="ht-stat"><div class="ht-stat-l">Amount split so far</div><div class="ht-stat-v teal">${fmt(totalAccounted)}</div></div>
+    <div class="ht-stat"><div class="ht-stat-l">Unaccounted</div><div class="ht-stat-v ${unaccounted>0.01?'red':'teal'}">${fmt(unaccounted)}</div></div>`;
+
+  const el=document.getElementById('ht-months');
+  if(!sorted.length){el.innerHTML='<div class="ht-empty">No house bills recorded yet.</div>';return}
+  el.innerHTML=sorted.map(b=>{
+    const acc=getAccountedForMonth(b.mk);
+    const diff=b.amt-acc;
+    const pct=b.amt>0?Math.min(100,(acc/b.amt)*100):0;
+    const accClass=diff<0.01?'full':diff<b.amt?'part':'none';
+    const accLabel=diff<0.01?'Fully accounted':diff<b.amt?`${fmt(diff)} unaccounted`:'Not yet split';
+    return`<div class="ht-row">
+      <div class="ht-row-month">${MN[b.month]} ${b.year}</div>
+      <div class="ht-row-amt">${fmt(b.amt)}</div>
+      <div class="ht-row-acc ${accClass}">${accLabel}</div>
+      <button class="ht-del" onclick="delHouseBill('${b.mk}')" title="Delete">✕</button>
+    </div>`;
+  }).join('');
+
+  // auto-fill bill entry month
+  document.getElementById('hb-month').value=new Date().getMonth();
+}
+
+// ═══════════ LEDGER ═══════════
+function renderLedger(){
+  const grid=document.getElementById('pldg-grid');grid.innerHTML='';
+  let gOwe=0,gBill=0,gPaid=0;
+  people.forEach(p=>{const s=getStats(p.id);gOwe+=s.balance;gBill+=s.totalBilled;gPaid+=s.totalPaid});
+  document.getElementById('ldg-grand').innerHTML=`
+    <div class="lg-s"><div class="lg-sl">Billed</div><div class="lg-sv">${fmt(gBill)}</div></div>
+    <div class="lg-s"><div class="lg-sl">Paid</div><div class="lg-sv" style="color:var(--teal)">${fmt(gPaid)}</div></div>
+    <div class="lg-s" style="border-color:${gOwe>0?'rgba(212,80,96,.25)':'rgba(40,196,160,.25)'}">
+      <div class="lg-sl" style="color:${gOwe>0?'var(--red)':'var(--teal)'}">Total Owed</div>
+      <div class="lg-sv" style="color:${gOwe>0?'var(--red)':'var(--teal)'}">${fmt(gOwe)}</div>
+    </div>`;
+  people.forEach(p=>grid.appendChild(buildCard(p)));
+  const add=document.createElement('div');add.className='add-person-card';add.onclick=openAddMod;
+  add.innerHTML='<div style="font-size:1.4rem;opacity:.28">＋</div><div>Add a Person</div>';
+  grid.appendChild(add);
+}
+
+function buildCard(p){
+  const pid=String(p.id);
+  const{totalBilled,totalPaid,balance:owe}=getStats(p.id);
+  const isPayOpen=!!openPay[pid],isBalOpen=!!openBal[pid];
+  const entries=(ledger[pid]||[]).slice().sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const doShowAll=!!showAll[pid];
+  const visible=doShowAll?entries:entries.slice(0,5);
+
+  const card=document.createElement('div');
+  card.className='pldg';card.id='pldg-'+pid;card.style.position='relative';
+
+  card.innerHTML=`
+    <!-- HEADER -->
+    <div class="pldg-hd">
+      <div class="pldg-ic">${TI[p.type]}</div>
+      <div class="pldg-nm-wrap">
+        <div class="pldg-nm" onclick="startNmEdit('${pid}')" title="Click to rename">
+          <span id="nm-txt-${pid}">${esc(p.name)}</span>
+          <span class="pen">✏</span>
+        </div>
+        <div class="nm-edit-wrap" id="nm-ed-${pid}">
+          <input type="text" id="nm-inp-${pid}" value="${esc(p.name)}" style="font-size:.9rem;padding:.26rem .48rem">
+          <div class="nm-ebs">
+            <button class="peb peb-ok" onclick="confirmNm('${pid}')">✓ Save</button>
+            <button class="peb peb-no" onclick="cancelNmEdit('${pid}')">✕ Cancel</button>
+          </div>
+        </div>
+        <div style="margin-top:.12rem">
+          <span class="ph-badge ${TB[p.type]}">${TL[p.type]}</span>
+        </div>
+      </div>
+      <div class="bal-badge">
+        <div class="bal-amt ${owe>0.005?'owe':'clr'}">${owe>0.005?fmt(owe):'✓ Clear'}</div>
+        <div class="bal-lbl">${owe>0.005?'outstanding':'settled'}</div>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="pldg-stats">
+      <div class="ps"><div class="ps-l">Total Billed</div><div class="ps-v">${fmt(totalBilled)}</div></div>
+      <div class="ps"><div class="ps-l">Total Paid</div><div class="ps-v" style="color:var(--teal)">${fmt(totalPaid)}</div></div>
+      <div class="ps"><div class="ps-l">Balance Due</div><div class="ps-v" style="color:${owe>0.005?'var(--red)':'var(--teal)'}">${fmt(owe)}</div></div>
+    </div>
+
+    <!-- ACTION BAR -->
+    <div class="pldg-act">
+      <button class="abt ${isPayOpen?'abt-pay off':'abt-pay'}" onclick="togglePay('${pid}')">${isPayOpen?'✕ Cancel':'💰 Record a Payment'}</button>
+      <button class="abt ${isBalOpen?'abt-bal off':'abt-bal'}" onclick="toggleBal('${pid}')">${isBalOpen?'✕ Cancel':'✏️ Edit Balance'}</button>
+      <span class="owe-chip ${owe>0.005?'yes':'no'}">${owe>0.005?fmt(owe)+' owed':'settled'}</span>
+    </div>
+
+    <!-- PAYMENT FORM -->
+    <div class="inline-form${isPayOpen?' open':''}" id="pf-${pid}">
+      <div class="if-inner">
+        <div class="if-title teal">Record a Payment</div>
+        <div class="if-row">
+          <div class="f">
+            <label class="lbl">Amount (GH₵)</label>
+            <div class="pfx-r"><span class="pfx" style="background:var(--bg2)">GH₵</span><input type="number" id="pf-amt-${pid}" placeholder="${owe>0.005?owe.toFixed(2):'0.00'}" min="0.01" step="0.01" value="${owe>0.005?owe.toFixed(2):''}"></div>
+          </div>
+          <div class="f">
+            <label class="lbl">Date Paid</label>
+            <input type="text" id="pf-date-${pid}" value="${new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'2-digit'})}">
+          </div>
+          <button class="if-btn if-btn-pay" onclick="submitPay('${pid}')">Save</button>
+        </div>
+        <div class="f">
+          <label class="lbl">Note (optional)</label>
+          <input type="text" id="pf-note-${pid}" placeholder="e.g. Cash, mobile money, part payment…">
+        </div>
+      </div>
+    </div>
+
+    <!-- BALANCE EDITOR -->
+    <div class="inline-form${isBalOpen?' open':''}" id="be-${pid}">
+      <div class="if-inner">
+        <div class="if-title gold">Add to Balance</div>
+        <div class="if-row">
+          <div class="f">
+            <label class="lbl">Amount (GH₵)</label>
+            <div class="pfx-r"><span class="pfx" style="background:var(--bg2)">GH₵</span><input type="number" id="be-amt-${pid}" placeholder="0.00" min="0.01" step="0.01"></div>
+          </div>
+          <div class="f">
+            <label class="lbl">Label / Reason</label>
+            <input type="text" id="be-label-${pid}" value="Opening balance" placeholder="e.g. Previous arrears">
+          </div>
+          <button class="if-btn if-btn-bal" onclick="requestBalConfirm('${pid}')">Save</button>
+        </div>
+        <div class="if-note">This adds to what the person owes. You will be asked to confirm before it is saved.</div>
+      </div>
+    </div>
+
+    <!-- CONFIRM OVERLAY (for balance adjustments) -->
+    <div class="conf-overlay" id="co-${pid}">
+      <div class="conf-msg" id="co-msg-${pid}">Add balance?</div>
+      <div class="conf-sub" id="co-sub-${pid}"></div>
+      <div class="conf-btns">
+        <button class="conf-ok" id="co-ok-${pid}">Yes, confirm</button>
+        <button class="conf-cancel" onclick="cancelBalConfirm('${pid}')">Cancel</button>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="hist">
+      <div class="hist-hdr">History</div>
+      <div class="hist-list" id="hl-${pid}">
+        ${visible.length===0?'<div class="hist-empty">No records yet. Save a bill or add an opening balance to start.</div>':visible.map(e=>buildHRow(pid,e)).join('')}
+        ${entries.length>5?`<button class="show-more" onclick="toggleShowAll('${pid}')">${doShowAll?'Show fewer':'Show all '+entries.length+' entries…'}</button>`:''}
+      </div>
+    </div>`;
+  return card;
+}
+
+function buildHRow(pid,e){
+  const pos=e.amount<0;
+  const typeClass=e.type==='payment'?'pay':e.type==='adjustment'?'adj':'bill';
+  const icon=e.type==='payment'?'💵':e.type==='adjustment'?'✏️':'📋';
+  const amtClass=pos?'pos':'neg';
+  const amtStr=pos?'−'+fmt(Math.abs(e.amount)):'+'+fmt(e.amount);
+  return`<div class="hrow ${typeClass}">
+    <div class="hrow-icon">${icon}</div>
+    <div class="hrow-body">
+      <div class="hrow-title">${esc(e.label||'Entry')}</div>
+      <div class="hrow-meta">${fmtDate(e.date)}${e.note?' · '+esc(e.note):''}</div>
+    </div>
+    <div class="hrow-right">
+      <div class="hrow-amt ${amtClass}">${amtStr}</div>
+      <button class="hrow-del" onclick="delEntry('${pid}','${e.id}')">del</button>
+    </div>
+  </div>`;
+}
+
+function refreshCard(pid){
+  const p=people.find(x=>String(x.id)===pid);if(!p)return;
+  const old=document.getElementById('pldg-'+pid);if(!old)return;
+  old.replaceWith(buildCard(p));
+  updateGrandTotals();
+}
+function updateGrandTotals(){
+  let gO=0,gB=0,gP=0;
+  people.forEach(p=>{const s=getStats(p.id);gO+=s.balance;gB+=s.totalBilled;gP+=s.totalPaid});
+  const el=document.getElementById('ldg-grand');if(!el)return;
+  el.innerHTML=`
+    <div class="lg-s"><div class="lg-sl">Billed</div><div class="lg-sv">${fmt(gB)}</div></div>
+    <div class="lg-s"><div class="lg-sl">Paid</div><div class="lg-sv" style="color:var(--teal)">${fmt(gP)}</div></div>
+    <div class="lg-s" style="border-color:${gO>0?'rgba(212,80,96,.25)':'rgba(40,196,160,.25)'}">
+      <div class="lg-sl" style="color:${gO>0?'var(--red)':'var(--teal)'}">Total Owed</div>
+      <div class="lg-sv" style="color:${gO>0?'var(--red)':'var(--teal)'}">${fmt(gO)}</div>
+    </div>`;
+}
+
+function togglePay(pid){openPay[pid]=!openPay[pid];if(openPay[pid])openBal[pid]=false;refreshCard(pid);if(openPay[pid])setTimeout(()=>document.getElementById('pf-amt-'+pid)?.focus(),120)}
+function toggleBal(pid){openBal[pid]=!openBal[pid];if(openBal[pid])openPay[pid]=false;refreshCard(pid);if(openBal[pid])setTimeout(()=>document.getElementById('be-amt-'+pid)?.focus(),120)}
+function toggleShowAll(pid){showAll[pid]=!showAll[pid];refreshCard(pid)}
+
+function submitPay(pid){
+  const amt=parseFloat(document.getElementById('pf-amt-'+pid)?.value)||0;
+  if(amt<=0){showToast('Enter an amount','err');return}
+  const dateStr=document.getElementById('pf-date-'+pid)?.value.trim()||'';
+  const note=document.getElementById('pf-note-'+pid)?.value.trim()||'';
+  let dateISO=new Date().toISOString();
+  try{const d=new Date(dateStr);if(!isNaN(d.getTime()))dateISO=d.toISOString()}catch(e){}
+  if(!ledger[pid])ledger[pid]=[];
+  ledger[pid].push({id:uid(),type:'payment',date:dateISO,amount:-amt,label:'Payment received',note:note||undefined});
+  openPay[pid]=false;
+  saveLS();refreshCard(pid);
+  showToast(fmt(amt)+' payment saved for '+people.find(x=>String(x.id)===pid)?.name);
+}
+
+// Balance adjustment — requires confirmation inline on the card
+function requestBalConfirm(pid){
+  const amt=parseFloat(document.getElementById('be-amt-'+pid)?.value)||0;
+  const label=document.getElementById('be-label-'+pid)?.value.trim()||'Opening balance';
+  if(amt<=0){showToast('Enter an amount to add','err');return}
+  const pName=people.find(x=>String(x.id)===pid)?.name||'this person';
+  document.getElementById('co-msg-'+pid).textContent='Add '+fmt(amt)+' to '+pName+'\'s balance?';
+  document.getElementById('co-sub-'+pid).textContent='"'+label+'" will appear in their history as an amount they owe.';
+  document.getElementById('co-ok-'+pid).onclick=()=>confirmBalAdj(pid,amt,label);
+  document.getElementById('co-'+pid).classList.add('open');
+}
+function cancelBalConfirm(pid){document.getElementById('co-'+pid).classList.remove('open')}
+function confirmBalAdj(pid,amt,label){
+  document.getElementById('co-'+pid).classList.remove('open');
+  if(!ledger[pid])ledger[pid]=[];
+  const oldDate=new Date('2000-01-01').toISOString();
+  ledger[pid].push({id:uid(),type:'adjustment',date:oldDate,amount:amt,label:esc(label),note:undefined});
+  openBal[pid]=false;
+  saveLS();refreshCard(pid);
+  showToast('Balance updated for '+people.find(x=>String(x.id)===pid)?.name);
+}
+
+function delEntry(pid,eid){
+  showConfirmMod('Delete this entry?','The balance will be recalculated after removing it.',()=>{
+    if(ledger[pid])ledger[pid]=ledger[pid].filter(e=>e.id!==eid);
+    saveLS();refreshCard(pid);showToast('Entry deleted');
+  });
+}
+
+// ═══════════ NAME EDITING (ledger) ═══════════
+function startNmEdit(pid){document.getElementById('nm-txt-'+pid)?.closest('.pldg-nm')?.style?.setProperty('display','none');document.getElementById('nm-ed-'+pid)?.classList.add('open');document.getElementById('nm-inp-'+pid)?.focus()}
+function confirmNm(pid){const v=document.getElementById('nm-inp-'+pid)?.value.trim();if(!v)return;const p=people.find(x=>String(x.id)===pid);if(!p)return;p.name=v;cancelNmEdit(pid);saveLS();refreshCard(pid);showToast('Name updated')}
+function cancelNmEdit(pid){document.getElementById('nm-ed-'+pid)?.classList.remove('open');const nm=document.getElementById('nm-txt-'+pid)?.closest('.pldg-nm');if(nm)nm.style.display=''}
+
+// ═══════════ PEOPLE CARDS (Bill Entry) ═══════════
+function renderPeople(){
+  const g=document.getElementById('pgrid');g.innerHTML='';
+  const mult=parseFloat(document.getElementById('multIn').value)||1.5;
+  people.forEach(p=>{
+    const raw=getRaw(p),eff=p.isComm?raw*mult:raw;
+    const div=document.createElement('div');div.className='pc';div.setAttribute('data-t',p.type);div.id='pcc-'+p.id;
+    div.style.borderColor=p.paid?'var(--teal)':'';
+
+    // Build appliance rows — all appliances listed with number select
+    const appRows=ALL_APPLIANCES.map((a,idx)=>{
+      const cnt=(p.app&&p.app[idx])||0;
+      const opts=Array.from({length:a.m+1},(_,i)=>`<option value="${i}"${i===cnt?' selected':''}>${i===0?'None':i}</option>`).join('');
+      return`<div class="arow">
+        <span class="arow-ic">${a.i}</span>
+        <span class="arow-nm">${a.n}</span>
+        <select class="arow-sel" onchange="updApp(${p.id},${idx},this.value)">${opts}</select>
+      </div>`;
+    }).join('');
+
+    div.innerHTML=`<div class="pc-hd">
+      <span class="pc-ic">${TI[p.type]}</span>
+      <div class="pc-inf">
+        <div class="pc-nm" onclick="startNmEditCalc(${p.id})"><span id="cnd-${p.id}">${esc(p.name)}</span><span class="pen">✏</span></div>
+        <div class="pc-nm-ed" id="cned-${p.id}">
+          <input type="text" id="cnin-${p.id}" value="${esc(p.name)}" style="font-size:.88rem;padding:.26rem .48rem">
+          <div class="nm-ebs"><button class="peb peb-ok" onclick="confirmNmCalc(${p.id})">✓</button><button class="peb peb-no" onclick="cancelNmEditCalc(${p.id})">✕</button></div>
+        </div>
+      </div>
+      <span class="ph-badge ${TB[p.type]}">${TL[p.type]}</span>
+      ${people.length>1?`<button class="rm-btn" onclick="removePerson(${p.id})">×</button>`:''}
+    </div>
+    <div class="pc-body">
+      ${p.isComm?`<div class="comm-b">⚡ Non-Residential ECG · Usage multiplier ×<span class="mshow">${mult}</span></div>`:''}
+      ${p.hasVis?`<div class="vis-n">👤 Occasional visitor — +10% weight added</div>`:''}
+      <div class="a-hdr">Select number of each appliance</div>
+      ${appRows}
+      <div class="awt">Usage weight: <strong id="pcw-${p.id}">${raw}</strong> &nbsp;·&nbsp; Effective: <strong id="pce-${p.id}">${eff.toFixed(1)}</strong></div>
+    </div>
+    <div class="paid-strip">
+      <span class="pl">Paid this month</span>
+      <label class="tog"><input type="checkbox" ${p.paid?'checked':''} onchange="togPaid(${p.id},this.checked)"><span class="ts"></span></label>
+    </div>`;
+    g.appendChild(div);
+  });
+  const add=document.createElement('div');add.className='add-person-card';add.onclick=openAddMod;
+  add.innerHTML='<div style="font-size:1.4rem;opacity:.28">＋</div><div>Add a Person</div>';g.appendChild(add);
+}
+function updApp(id,idx,v){
+  const p=people.find(x=>x.id===id);if(!p)return;
+  if(!p.app)p.app={};
+  p.app[idx]=parseInt(v);
+  const raw=getRaw(p);const mult=p.isComm?(parseFloat(document.getElementById('multIn').value)||1.5):1;
+  const w=document.getElementById('pcw-'+id),e=document.getElementById('pce-'+id);
+  if(w)w.textContent=raw;if(e)e.textContent=(raw*mult).toFixed(1);
+  saveLS();
+}
+function togPaid(id,v){const p=people.find(x=>x.id===id);if(!p)return;p.paid=v;const c=document.getElementById('pcc-'+id);if(c)c.style.borderColor=v?'var(--teal)':'';saveLS()}
+function startNmEditCalc(id){document.querySelector('#pcc-'+id+' .pc-nm').style.display='none';document.getElementById('cned-'+id).classList.add('open');document.getElementById('cnin-'+id).focus()}
+function confirmNmCalc(id){const v=document.getElementById('cnin-'+id).value.trim();if(!v)return;const p=people.find(x=>x.id===id);if(!p)return;p.name=v;document.getElementById('cnd-'+id).textContent=v;cancelNmEditCalc(id);saveLS();showToast('Name updated')}
+function cancelNmEditCalc(id){document.getElementById('cned-'+id).classList.remove('open');document.querySelector('#pcc-'+id+' .pc-nm').style.display=''}
+function onMultChange(){const v=parseFloat(document.getElementById('multIn').value)||1.5;document.querySelectorAll('.mshow').forEach(el=>el.textContent=v);people.forEach(p=>{if(!p.isComm)return;const e=document.getElementById('pce-'+p.id);if(e)e.textContent=(getRaw(p)*v).toFixed(1)})}
+function openAddMod(){newPType='kiosk';document.querySelectorAll('.topt').forEach(e=>e.classList.remove('sel'));document.getElementById('to-kiosk').classList.add('sel');document.getElementById('new-nm').value='';document.getElementById('addMod').classList.add('open')}
+function selType(t){newPType=t;document.querySelectorAll('.topt').forEach(e=>e.classList.remove('sel'));document.getElementById('to-'+t).classList.add('sel')}
+function confirmAdd(){const name=document.getElementById('new-nm').value.trim()||TL[newPType]+' '+(people.length+1);people.push({id:nextId++,name,type:newPType,isComm:false,hasVis:false,app:{...(DEF_APP[newPType]||DEF_APP.custom)},paid:false});saveLS();closeMod('addMod');renderPeople();renderLedger();showToast(name+' added')}
+function removePerson(id){const p=people.find(x=>x.id===id);showConfirmMod('Remove Person','Remove "'+p?.name+'"? Ledger history is kept.',()=>{people=people.filter(x=>x.id!==id);saveLS();renderPeople();renderLedger();showToast('Removed')})}
+
+// ═══════════ CALCULATE ═══════════
+let sugRec=0;
+function suggestFixed(){const t=parseFloat(document.getElementById('totalBill').value)||0;if(t<=0){document.getElementById('fix-tag').style.display='none';return}sugRec=parseFloat((t*0.10).toFixed(2));document.getElementById('fix-hint').textContent='Suggested: GH₵ '+sugRec+' (~10%)';document.getElementById('fix-tag').style.display='inline'}
+function applyFixRec(){document.getElementById('fixedCharges').value=sugRec;showToast('Set to GH₵ '+sugRec)}
+
+function calculate(){
+  const total=parseFloat(document.getElementById('totalBill').value)||0;
+  const fixed=parseFloat(document.getElementById('fixedCharges').value)||0;
+  const mult=parseFloat(document.getElementById('multIn').value)||1.5;
+  if(total<=0){showToast('Enter the total bill amount','err');return}
+  const n=people.length,usage=Math.max(0,total-fixed),fixEach=fixed/n;
+  const rawW=people.map(p=>getRaw(p));
+  const effW=people.map((p,i)=>p.isComm?rawW[i]*mult:rawW[i]);
+  const totW=effW.reduce((a,b)=>a+b,0);
+  const shares=effW.map((w,i)=>fixEach+(totW>0?(w/totW)*usage:usage/n));
+  lastShares={total,fixed,mult,shares,effW,rawW,month:parseInt(document.getElementById('selM').value),year:parseInt(document.getElementById('selY').value)};
+
+  const rrows=document.getElementById('rrows');rrows.innerHTML='';
+  let coll=0,out=0;
+  shares.forEach((sh,i)=>{
+    const p=people[i],ip=p.paid;if(ip)coll+=sh;else out+=sh;
+    const pct=totW>0?((effW[i]/totW)*100).toFixed(1):'0.0';
+    const d=document.createElement('div');d.className='rr'+(ip?' rp':'');
+    d.innerHTML=`<div class="ri">${TI[p.type]}</div>
+      <div class="rin">
+        <div class="rn">${esc(p.name)}</div>
+        <div class="rd">Weight ${effW[i].toFixed(1)}${p.isComm?' (×'+mult+')':''}${p.hasVis?' (+vis)':''} · ${pct}% of usage · Fixed share: ${fmt(fixEach)}</div>
+        <div class="rtags">
+          ${ip?'<span class="rt rt-paid">✓ PAID</span>':'<span class="rt rt-un">⏳ UNPAID</span>'}
+          ${p.isComm?'<span class="rt rt-co">NON-RESIDENTIAL</span>':'<span class="rt rt-res">RESIDENTIAL</span>'}
+          ${p.hasVis?'<span class="rt rt-vi">+VISITOR</span>':''}
+        </div>
+      </div>
+      <div class="ram">${fmt(sh)}</div>`;
+    rrows.appendChild(d);
+  });
+  const bEl=document.getElementById('bars');bEl.innerHTML='';
+  shares.forEach((sh,i)=>{
+    const pct=((sh/total)*100).toFixed(1);
+    const d=document.createElement('div');d.className='brow';
+    d.innerHTML=`<span class="bn">${esc(people[i].name)}</span><div class="bt2"><div class="bfill" style="width:0%;background:${BC[i%BC.length]}" data-w="${pct}"></div></div><span class="bp">${pct}%</span>`;
+    bEl.appendChild(d);
+  });
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.bfill').forEach(el=>el.style.width=el.dataset.w+'%')));
+  const prog=total>0?(coll/total)*100:0;
+  document.getElementById('prf').style.width=prog+'%';document.getElementById('ppct').textContent=prog.toFixed(0)+'%';
+  document.getElementById('r-tot').innerHTML=fmt(total)+'<span>total bill</span>';
+  document.getElementById('r-per').textContent=MN[lastShares.month]+' '+lastShares.year;
+  document.getElementById('s-coll').textContent=fmt(coll);document.getElementById('s-out').textContent=fmt(out);
+  document.getElementById('s-stat').textContent=people.every(p=>p.paid)?'✓ Settled':people.every(p=>!p.paid)?'All Pending':'Partial';
+  document.getElementById('res').style.display='block';
+  setTimeout(()=>document.getElementById('res').scrollIntoView({behavior:'smooth',block:'start'}),100);
+}
+
+function saveMonth(){
+  if(!lastShares){showToast('Calculate first','err');return}
+  const{total,fixed,mult,shares,effW,month,year}=lastShares;
+  const mk=year+'-'+month;
+  if(!yearData[year])yearData[year]={};
+  yearData[year][month]={total,fixed,mult,shares,paids:people.map(p=>p.paid),effW,names:people.map(p=>p.name),icons:people.map(p=>TI[p.type]),savedAt:new Date().toISOString()};
+  const bDate=new Date(year,month,1).toISOString();
+  people.forEach((p,i)=>{
+    const pid=String(p.id);if(!ledger[pid])ledger[pid]=[];
+    if(ledger[pid].find(e=>e.monthKey===mk&&e.type==='bill'))return;
+    ledger[pid].push({id:uid(),type:'bill',date:bDate,amount:shares[i],label:MN[month]+' '+year+' bill',note:undefined,monthKey:mk});
+  });
+  saveLS();showToast(MN[month]+' '+year+' saved — see Ledger');
+}
+
+// ═══════════ YEARLY ═══════════
+function populateYrSel(){const s=document.getElementById('yrSel'),cur=new Date().getFullYear(),yrs=new Set([cur-1,cur,cur+1,...Object.keys(yearData).map(Number)]);s.innerHTML=[...yrs].sort((a,b)=>b-a).map(y=>`<option value="${y}">${y}</option>`).join('');s.value=cur}
+function renderYear(){
+  populateYrSel();
+  const yr=parseInt(document.getElementById('yrSel').value);
+  document.getElementById('yr-lbl').textContent=yr;
+  const data=yearData[yr]||{},mons=Object.values(data);
+  for(let i=0;i<4;i++){const th=document.getElementById('yth-'+i);if(th)th.textContent=mons.length&&mons[0].names?mons[0].names[i]||'—':people[i]?.name||'—'}
+  const totS=mons.reduce((s,m)=>s+m.total,0),pC=mons.filter(m=>m.paids?.every(p=>p)).length,ptC=mons.filter(m=>m.paids?.some(p=>p)&&!m.paids?.every(p=>p)).length;
+  const pT=mons.length&&mons[0].shares?mons[0].shares.map((_,i)=>mons.reduce((s,m)=>(m.shares[i]||0)+s,0)):[];
+  const tI=pT.length?pT.indexOf(Math.max(...pT)):-1;
+  document.getElementById('ystats').innerHTML=`
+    <div class="yst"><div class="yl">Total Spent</div><div class="yv">${fmt(totS)}</div><div class="ys">${mons.length} months</div></div>
+    <div class="yst"><div class="yl">Avg Monthly</div><div class="yv">${mons.length?fmt(totS/mons.length):'—'}</div></div>
+    <div class="yst"><div class="yl">Fully Settled</div><div class="yv">${pC}</div><div class="ys">${ptC} partial</div></div>
+    <div class="yst"><div class="yl">Top Payer</div><div class="yv" style="font-size:.9rem">${tI>=0&&mons.length?esc(mons[0].names[tI]||'—'):'—'}</div><div class="ys">${tI>=0&&mons.length?fmt(pT[tI]):''}</div></div>`;
+  const mxB=Math.max(1,...MN.map((_,mi)=>data[mi]?.total||0));
+  const ych=document.getElementById('ychbars');ych.innerHTML='';
+  const nm=new Date().getMonth(),ny=new Date().getFullYear();
+  MN.forEach((mn,mi)=>{
+    const d=data[mi],h=d?Math.max(4,Math.round((d.total/mxB)*75)):0,isN=mi===nm&&yr===ny;
+    const w=document.createElement('div');w.className='ycw';
+    w.innerHTML=`<div class="yca">${d?'₵'+Math.round(d.total):''}</div><div class="ycbar${isN?' sel':''}" style="height:${h}px" onclick="${d?'openDetMod('+yr+','+mi+')':''}" title="${mn}${d?' — '+fmt(d.total):''}"></div><div class="ycl">${mn.slice(0,3)}</div>`;
+    ych.appendChild(w);
+  });
+  const tb=document.getElementById('mbody');tb.innerHTML='';
+  MN.forEach((mn,mi)=>{
+    const d=data[mi],isN=mi===nm&&yr===ny,tr=document.createElement('tr');
+    if(d){
+      const aP=d.paids?.every(p=>p),anyP=d.paids?.some(p=>p);
+      const pill=aP?'<span class="spill sp-f">✓ Settled</span>':anyP?'<span class="spill sp-p">⚡ Partial</span>':'<span class="spill sp-n">Pending</span>';
+      const pc=(d.shares||[]).map((sh,i)=>`<td class="amc ${d.paids[i]?'pi2':'ui2'}">${fmt(sh)}${d.paids[i]?' ✓':''}</td>`).join('');
+      const pad=Array(Math.max(0,4-(d.shares?.length||0))).fill('<td class="di2">—</td>').join('');
+      tr.innerHTML=`<td><span class="mname${isN?' mnow':''}">${mn}${isN?' · now':''}</span></td><td class="amc">${fmt(d.total)}</td>${pc}${pad}<td>${pill}</td><td><button class="vbtn" onclick="openDetMod(${yr},${mi})">View</button></td>`;
+    }else{
+      tr.innerHTML=`<td><span class="mname${isN?' mnow':''}">${mn}${isN?' · now':''}</span></td><td class="di2">—</td>${Array(4).fill('<td class="di2">—</td>').join('')}<td><span class="spill sp-m">No data</span></td><td><button class="vbtn" onclick="gotoM(${mi},${yr})">+ Add</button></td>`;
+    }
+    tb.appendChild(tr);
+  });
+}
+function gotoM(m,y){document.getElementById('selM').value=m;document.getElementById('selY').value=y;goPage('calc')}
+function openDetMod(y,m){
+  const d=yearData[y]?.[m];if(!d)return;
+  document.getElementById('mod-t').textContent=MN[m]+' '+y;
+  document.getElementById('mod-b').innerHTML=`
+    <div style="display:flex;justify-content:space-between;font-size:.88rem;font-style:italic;color:var(--txt2);margin-bottom:.85rem">
+      <span>Total: <strong style="color:var(--gold);font-style:normal">${fmt(d.total)}</strong></span>
+      <span>Fixed: ${fmt(d.fixed)} · ×${d.mult}</span>
+    </div>
+    <div class="mdg">${(d.shares||[]).map((sh,i)=>`<div class="mdi"><div class="mdin">${d.icons?.[i]||'👤'} ${esc(d.names?.[i]||'P'+(i+1))}</div><div class="mdia">${fmt(sh)}</div><div class="mdis ${d.paids?.[i]?'pi2':'ui2'}">${d.paids?.[i]?'✓ Paid':'⏳ Unpaid'}</div></div>`).join('')}</div>
+    <div style="margin-top:.85rem;display:flex;gap:.42rem;justify-content:flex-end">
+      <button class="mb mb-d" onclick="delMonth(${y},${m})">Delete</button>
+      <button class="mb mb-p" onclick="closeMod('detMod')">Close</button>
+    </div>`;
+  document.getElementById('detMod').classList.add('open');
+}
+function delMonth(y,m){if(yearData[y])delete yearData[y][m];saveLS();closeMod('detMod');renderYear();showToast('Month deleted')}
+
+// ═══════════ EXPORT / IMPORT / CLEAR ═══════════
+function exportData(){
+  const now=new Date();
+  const dateStr=now.toLocaleDateString('en-GH',{year:'numeric',month:'long',day:'numeric'});
+  const timeStr=now.toLocaleTimeString('en-GH',{hour:'2-digit',minute:'2-digit'});
+  const isoDate=now.toISOString().slice(0,10);
+  const isoTime=now.toTimeString().slice(0,5).replace(':','-');
+  const totalMonths=Object.values(yearData).reduce((s,yr)=>s+Object.keys(yr).length,0);
+  const totalLedger=Object.values(ledger).reduce((s,entries)=>s+entries.length,0);
+  const payload={
+    app:'BillSplit GH',version:'v8',
+    exportedAt:now.toISOString(),
+    exportDate:dateStr,exportTime:timeStr,
+    summary:{people:people.length,yearsRecorded:Object.keys(yearData).length,monthsRecorded:totalMonths,houseBills:houseBills.length,ledgerEntries:totalLedger},
+    people,yearData,ledger,houseBills,nextId
+  };
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='BillSplit-'+isoDate+'_'+isoTime+'.json';
+  a.click();
+  // show last exported label
+  const lbl=document.getElementById('last-export-lbl');
+  if(lbl){lbl.textContent='saved '+now.toLocaleTimeString('en-GH',{hour:'2-digit',minute:'2-digit'});lbl.style.display='inline';}
+  showToast('Exported — '+dateStr+', '+timeStr+' ✓');
+}
+function triggerImport(){document.getElementById('fileIn').click()}
+function importData(e){const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(!d.yearData&&!d.people)throw new Error('bad');people=d.people||defPeople();yearData=d.yearData||{};ledger=d.ledger||{};houseBills=d.houseBills||[];nextId=d.nextId||10;saveLS();renderPeople();renderLedger();showToast('Data restored ✓')}catch(err){showToast('Invalid file','err')}};r.readAsText(file);e.target.value=''}
+function clearAll(){people=defPeople();yearData={};ledger={};houseBills=[];nextId=10;saveLS();renderPeople();renderLedger();showToast('All data cleared')}
+
+// ═══════════ MODALS ═══════════
+function closeMod(id){document.getElementById(id)?.classList.remove('open')}
+function showConfirmMod(t,m,cb){document.getElementById('conf-t').textContent=t;document.getElementById('conf-m').textContent=m;document.getElementById('conf-ok').onclick=function(){closeMod('confMod');cb()};document.getElementById('confMod').classList.add('open')}
+['detMod','addMod','confMod'].forEach(id=>{document.getElementById(id)?.addEventListener('click',function(e){if(e.target===this)closeMod(id)})});
+
+// ═══════════ TOAST ═══════════
+let tT;
+function showToast(msg,type='ok'){const t=document.getElementById('toast');t.textContent=msg;t.className='toast show t'+type;clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('show'),2900)}
+
+// ═══════════ KEYBOARD SHORTCUTS ═══════════
+document.addEventListener('keydown',function(e){
+  if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();exportData();}
+  if((e.ctrlKey||e.metaKey)&&e.key==='1'){e.preventDefault();goPage('ledger');}
+  if((e.ctrlKey||e.metaKey)&&e.key==='2'){e.preventDefault();goPage('bills');}
+  if((e.ctrlKey||e.metaKey)&&e.key==='3'){e.preventDefault();goPage('calc');}
+  if(e.key==='Escape'){['detMod','addMod','confMod'].forEach(id=>closeMod(id));}
+});
+
+// ═══════════ INIT ═══════════
+const _n=new Date();
+document.getElementById('selM').value=_n.getMonth();
+document.getElementById('selY').value=_n.getFullYear();
+document.getElementById('hb-month').value=_n.getMonth();
+document.getElementById('hb-year').value=_n.getFullYear();
+renderPeople();renderLedger();populateYrSel();
+</script>
+</body>
+</html>
